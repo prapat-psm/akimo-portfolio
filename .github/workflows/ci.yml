@@ -1,6 +1,8 @@
 name: CI
 
-# Every job below is a required status check in the GitHub ruleset "Protect main"
+# CI/CD in one file. Guide (Thai): docs/ci-cd.md
+#
+# Every job below except `deploy` is a required status check in the GitHub ruleset "Protect main"
 # (.github/rulesets/protect-main.json):
 # a pull request can merge into main only when all of them pass.
 # If you rename a job (or a matrix value), update the ruleset too, or PRs will wait forever
@@ -86,3 +88,37 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec opennextjs-cloudflare build
+
+  deploy:
+    # CD: runs only after a merge into main (a push to main), and only when every check above passed.
+    # Pull requests never reach this job, so they never see the Cloudflare token.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [lint, typecheck, test, test-coverage-of-projects, build]
+    runs-on: ubuntu-latest
+    # Secrets live in the GitHub environment "production", which only the main branch may use.
+    environment:
+      name: production
+      url: https://akimo-portfolio.akimo-art.workers.dev
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false # never stop a deploy halfway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build and deploy to Cloudflare Workers
+        run: pnpm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test the live site
+        run: |
+          for path in / /links; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://akimo-portfolio.akimo-art.workers.dev$path")
+            echo "$path -> $code"
+            [ "$code" = "200" ] || { echo "::error::$path returned $code after deploy"; exit 1; }
+          done

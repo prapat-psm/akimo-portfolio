@@ -18,7 +18,7 @@ Architecture and phase 2 (booking system) plan: https://claude.ai/artifact/SmNzs
 | `pnpm test` | Run all vitest tests once |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
 | `pnpm preview` | Build for Workers and run it locally with wrangler |
-| `pnpm run deploy` (not `pnpm deploy`, a built-in pnpm command) | Build and deploy to Cloudflare (run `pnpm exec wrangler login` first) |
+| `pnpm run deploy` (not `pnpm deploy`, a built-in pnpm command) | Build and deploy to Cloudflare by hand (run `pnpm exec wrangler login` first). Normally not needed: every merge into `main` deploys automatically, see [docs/ci-cd.md](docs/ci-cd.md) |
 
 ## Editing content
 
