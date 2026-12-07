@@ -1,0 +1,147 @@
+// Schema v1 for phase 2 (booking). Money is stored in minor units (satang),
+// matching src/lib/money.ts, so no float rounding ever touches prices.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  // Query compiler build for Cloudflare Workers (no Rust engine, no TCP).
+  runtime  = "workerd"
+}
+
+// Same schema, built for Node.js: used by scripts (seed, smoke test) run with tsx.
+// The workerd build above loads its query compiler as a Workers WASM import,
+// which Node cannot load.
+generator nodeClient {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma-node"
+  runtime  = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CLIENT
+  ADMIN
+}
+
+enum BookingStatus {
+  PENDING // submitted, waiting for Akimo
+  ACCEPTED // Akimo took the job, sketch in progress
+  DEPOSIT_DUE // rough sketch sent, waiting for the 50% deposit
+  IN_PROGRESS // deposit verified, colouring
+  FINAL_DUE // done, waiting for the remaining 50% before the full file
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+enum BookingSource {
+  WEB
+  VGEN // imported by an admin (VGen has no public API)
+}
+
+enum PaymentType {
+  DEPOSIT
+  FINAL
+}
+
+enum PaymentStatus {
+  PENDING // slip uploaded, not checked yet
+  VERIFIED
+  REJECTED
+}
+
+/// Price list. Seeded from src/content/commissions.ts.
+model CommissionType {
+  id            String    @id // slug, e.g. "bust-up"
+  name          String
+  detail        String
+  priceThbMinor Int
+  priceUsdMinor Int?
+  startingAt    Boolean   @default(false)
+  sortOrder     Int       @default(0)
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  bookings      Booking[]
+
+  @@map("commission_types")
+}
+
+/// Single-row site settings (id is always 1).
+model Setting {
+  id              Int      @id @default(1)
+  commissionsOpen Boolean  @default(false)
+  updatedAt       DateTime @updatedAt
+
+  @@map("settings")
+}
+
+/// App profile. Login itself lives in Neon Auth (neon_auth schema);
+/// authUserId links the two.
+model User {
+  id         String    @id @default(cuid())
+  authUserId String    @unique
+  email      String    @unique
+  firstName  String
+  lastName   String
+  role       Role      @default(CLIENT)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  bookings   Booking[]
+  verified   Payment[] @relation("VerifiedBy")
+
+  @@map("users")
+}
+
+model Booking {
+  id               String          @id @default(cuid())
+  queueNo          Int             @unique @default(autoincrement())
+  userId           String? // null for VGen imports without an account
+  user             User?           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  clientName       String
+  clientEmail      String
+  commissionTypeId String?
+  commissionType   CommissionType? @relation(fields: [commissionTypeId], references: [id], onDelete: SetNull)
+
+  // Price snapshot: editing the price list never changes an old job.
+  commissionName     String
+  unitPriceThbMinor  Int
+  characters         Int     @default(1)
+  commercial         Boolean @default(false)
+  totalThbMinor      Int
+  finalPriceThbMinor Int? // set by Akimo when the quote differs (e.g. Background)
+
+  brief          String
+  status         BookingStatus @default(PENDING)
+  source         BookingSource @default(WEB)
+  externalRef    String? // VGen order id
+  idempotencyKey String        @unique // stops double submit
+  tosVersion     String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  payments       Payment[]
+
+  @@index([userId])
+  @@index([status, createdAt])
+  @@map("bookings")
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  bookingId      String
+  booking        Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  type           PaymentType
+  amountThbMinor Int
+  slipKey        String? // object key in the "uploads" bucket (private)
+  status         PaymentStatus @default(PENDING)
+  verifiedAt     DateTime?
+  verifiedById   String?
+  verifiedBy     User?         @relation("VerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+
+  @@index([bookingId, type])
+  @@map("payments")
+}
