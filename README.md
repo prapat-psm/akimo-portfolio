@@ -50,7 +50,7 @@ pnpm neon:smoke         # checks Postgres, storage and Auth end to end
 - Prisma 7 with `@prisma/adapter-neon` (WebSocket driver, `runtime = "workerd"`): Workers cannot open TCP sockets. One client per request (`src/server/db.ts`).
 - Schema: `prisma/schema.prisma`. Change it, then `pnpm db:migrate:dev --name <change>`.
 - Safety gate: `pnpm db:migrate`, `db:migrate:dev` and `db:seed` first run `pnpm db:check` (the vitest `db` project, offline) and stop if it fails. It checks that:
-  - `schema.prisma` has no tables or columns without a migration;
+  - `schema.prisma` matches the migrations exactly (tables, columns, types, indexes, enums, foreign keys): Prisma replays them into an in-memory PGlite, never a real database;
   - no applied migration was edited (hashes in `prisma/migration-checksums.json`). After review, add each new migration's hash there; the failing test prints the line to add;
   - no migration drops, truncates, deletes, renames or retypes data unless it has a `-- allow-destructive: <reason>` line;
   - no migration runs GRANT/REVOKE, changes roles, adds SECURITY DEFINER functions or touches the `neon_auth` schema;

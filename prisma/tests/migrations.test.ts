@@ -1,12 +1,17 @@
 /**
- * Offline safety checks for prisma/migrations. Nothing here connects to a database.
+ * Offline safety checks for prisma/migrations. Nothing here connects to a real database
+ * (the drift check uses an in-memory PGlite).
  * `pnpm db:migrate` runs these first and refuses to touch the database if one fails.
  */
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { PGlite } from '@electric-sql/pglite';
+import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const ROOT = join(__dirname, '..', '..');
 const MIGRATIONS_DIR = join(ROOT, 'prisma', 'migrations');
@@ -113,39 +118,57 @@ describe('migration SQL safety', () => {
   });
 });
 
-/** Table name -> column names, from CREATE TABLE / ADD COLUMN / DROP statements. */
-function tablesFrom(sql: string): Map<string, Set<string>> {
-  const tables = new Map<string, Set<string>>();
-  const clean = stripComments(sql);
-  for (const m of clean.matchAll(/CREATE TABLE\s+"(\w+)"\s*\(([\s\S]*?)\n\);/g)) {
-    const cols = [...m[2].matchAll(/^\s*"(\w+)"\s/gm)].map((c) => c[1]);
-    tables.set(m[1], new Set(cols));
-  }
-  for (const m of clean.matchAll(/ALTER TABLE\s+"(\w+)"([\s\S]*?);/g)) {
-    const cols = tables.get(m[1]) ?? new Set<string>();
-    for (const a of m[2].matchAll(/ADD COLUMN\s+"(\w+)"/g)) cols.add(a[1]);
-    for (const d of m[2].matchAll(/DROP COLUMN\s+"(\w+)"/g)) cols.delete(d[1]);
-    for (const r of m[2].matchAll(/RENAME COLUMN\s+"(\w+)"\s+TO\s+"(\w+)"/g)) {
-      cols.delete(r[1]);
-      cols.add(r[2]);
-    }
-    tables.set(m[1], cols);
-  }
-  for (const m of clean.matchAll(/DROP TABLE\s+(?:IF EXISTS\s+)?"(\w+)"/g)) tables.delete(m[1]);
-  return tables;
-}
-
 describe('schema.prisma matches the migrations', () => {
-  it('every table and column in schema.prisma is created by a migration (run `pnpm db:migrate:dev` if not)', () => {
-    // Offline: Prisma prints the SQL for the whole schema; no database or shadow database needed.
-    const schemaSql = execFileSync(
-      join(ROOT, 'node_modules', '.bin', 'prisma'),
-      ['migrate', 'diff', '--from-empty', '--to-schema', 'prisma/schema.prisma', '--script'],
-      { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DATABASE_URL: '', DATABASE_URL_UNPOOLED: '' } },
-    );
-    const fromMigrations = tablesFrom(migrations.map(sqlOf).join('\n'));
-    const toObj = (t: Map<string, Set<string>>) =>
-      Object.fromEntries([...t].map(([k, v]) => [k, [...v].sort()]).sort(([a], [b]) => String(a).localeCompare(String(b))));
-    expect(toObj(fromMigrations)).toEqual(toObj(tablesFrom(schemaSql)));
+  // Prisma replays every migration into a throwaway in-memory Postgres (PGlite) and
+  // compares the result with schema.prisma: tables, columns, types, indexes, enums, FKs.
+  // Real database URLs are overridden, so this can never reach Neon.
+  let db: PGlite;
+  let server: PGLiteSocketServer;
+  let shadowUrl: string;
+
+  beforeAll(async () => {
+    db = await PGlite.create();
+    server = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1' });
+    await server.start();
+    shadowUrl = `postgresql://postgres@${server.getServerConn()}/postgres?sslmode=disable`;
   });
+
+  afterAll(async () => {
+    await server?.stop();
+    await db?.close();
+  });
+
+  /**
+   * Exit code 0 = no difference, 2 = the schema has changes with no migration.
+   * Async on purpose: the PGlite server runs in this process and must keep answering.
+   */
+  async function diff(schemaPath: string) {
+    const unused = 'postgresql://127.0.0.1:1/unused';
+    const run = promisify(execFile);
+    const r = await run(
+      join(ROOT, 'node_modules', '.bin', 'prisma'),
+      ['migrate', 'diff', '--from-migrations', 'prisma/migrations', '--to-schema', schemaPath, '--exit-code'],
+      { cwd: ROOT, encoding: 'utf8', env: { ...process.env, SHADOW_DATABASE_URL: shadowUrl, DATABASE_URL: unused, DATABASE_URL_UNPOOLED: unused } },
+    ).then(
+      (ok) => ({ code: 0, out: ok.stdout }),
+      (e: { code: number; stdout: string; stderr: string }) => ({ code: e.code, out: `${e.stdout}${e.stderr}` }),
+    );
+    return r;
+  }
+
+  it('has a migration for every change in schema.prisma (run `pnpm db:migrate:dev` if not)', async () => {
+    const { code, out } = await diff('prisma/schema.prisma');
+    expect(code, out).toBe(0);
+  }, 60_000);
+
+  it('detects a schema change that has no migration', async () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'drift-'));
+    const schema = join(tmp, 'schema.prisma');
+    writeFileSync(schema, readFileSync(join(ROOT, 'prisma', 'schema.prisma'), 'utf8').replace(/(\n\s*brief\s+String)/, '$1\n  driftCheck String?'));
+    try {
+      expect((await diff(schema)).code).toBe(2);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 60_000);
 });

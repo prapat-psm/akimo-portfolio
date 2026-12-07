@@ -16,7 +16,8 @@ export default defineConfig({
         },
       },
       {
-        // Database safety checks. Offline only: no test here may connect to a database.
+        // Database safety checks. Offline only: no test here may connect to a real database
+        // (the drift check replays migrations into an in-memory PGlite).
         // `pnpm db:migrate` and `pnpm db:seed` run this project first (`pnpm db:check`).
         extends: true,
         test: { name: 'db', environment: 'node', include: ['prisma/tests/**/*.test.ts', 'src/server/db-url.test.ts'] },
