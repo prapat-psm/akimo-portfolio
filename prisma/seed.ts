@@ -4,13 +4,16 @@ import { config } from 'dotenv';
 import ws from 'ws';
 import { commissionTypes } from '../src/content/commissions';
 import { PrismaClient } from '../src/generated/prisma-node/client';
+import { assertSafeDatabaseUrl, redactDatabaseUrls } from '../src/server/db-url';
 
 config({ path: ['.env.local', '.env'], quiet: true });
 neonConfig.webSocketConstructor = ws; // Node has no global WebSocket client here
 
-const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
-if (!url) throw new Error('DATABASE_URL is not set. Run `neon env pull` first.');
-const db = new PrismaClient({ adapter: new PrismaNeon({ connectionString: url }) });
+const urlName = process.env.DATABASE_URL_UNPOOLED ? 'DATABASE_URL_UNPOOLED' : 'DATABASE_URL';
+const url = process.env[urlName];
+const target = assertSafeDatabaseUrl(url, urlName); // throws before connecting; never prints the URL
+console.log(`Seeding ${target.database} on ${target.host}`);
+const db = new PrismaClient({ adapter: new PrismaNeon({ connectionString: url! }) });
 
 async function main() {
   for (const [i, c] of commissionTypes.entries()) {
@@ -29,4 +32,10 @@ async function main() {
   console.log(`Seeded ${commissionTypes.length} commission types and settings.`);
 }
 
-main().finally(() => db.$disconnect());
+main()
+  .catch((e: unknown) => {
+    // Prisma errors can echo the connection string; never print credentials.
+    console.error(redactDatabaseUrls(e instanceof Error ? (e.stack ?? e.message) : String(e)));
+    process.exitCode = 1;
+  })
+  .finally(() => db.$disconnect());

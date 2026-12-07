@@ -14,9 +14,10 @@
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "postinstall": "prisma generate",
-    "db:migrate": "prisma migrate deploy",
-    "db:migrate:dev": "prisma migrate dev",
-    "db:seed": "prisma db seed",
+    "db:check": "vitest run --project db",
+    "db:migrate": "pnpm db:check && prisma migrate deploy",
+    "db:migrate:dev": "pnpm db:check && prisma migrate dev",
+    "db:seed": "pnpm db:check && prisma db seed",
     "neon:smoke": "tsx scripts/neon-smoke.mts"
   },
   "dependencies": {
