@@ -62,9 +62,9 @@ pnpm db:migrate / db:migrate:dev / db:seed
 
 ### ทำไมต้อง offline
 
-test ในด่านนี้ **ห้ามต่อ database** เพราะ:
+test ในด่านนี้ **ห้ามต่อ database จริง** (ยกเว้น PGlite ที่สร้างใน memory แล้วทิ้ง ดูหัวข้อ 3.1) เพราะ:
 
-1. **เร็ว:** ทั้งชุดใช้เวลาไม่ถึง 1 วินาที เลยรันได้ทุกครั้งโดยไม่มีใครรำคาญ
+1. **เร็ว:** ทั้งชุดใช้เวลาไม่กี่วินาที เลยรันได้ทุกครั้งโดยไม่มีใครรำคาญ
 2. **ปลอดภัย:** test ที่ตั้งใจจะกันไม่ให้ทำร้าย DB ไม่ควรแตะ DB เสียเอง
 3. **รันได้ทุกที่:** CI ไม่มี secret ของ database ก็ยังรันได้ (ผ่าน `pnpm test`)
 
@@ -78,16 +78,26 @@ test ในด่านนี้ **ห้ามต่อ database** เพรา
 
 **ปัญหา:** เพิ่ม field ใน `schema.prisma` แต่ลืมรัน `pnpm db:migrate:dev` ทำให้ Prisma client รู้จักคอลัมน์นี้แล้ว แต่ใน database ยังไม่มี
 
-**วิธีจับ:**
+**วิธีจับ:** ใช้ `prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code`
 
-1. ให้ Prisma สร้าง SQL ของ schema ทั้งก้อนแบบ offline:
-   `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script`
-2. อ่าน migration ทุกไฟล์ต่อกัน แล้วรวบรวมว่าสุดท้ายมีตารางและคอลัมน์อะไรบ้าง
-   (นับ `CREATE TABLE`, `ADD COLUMN`, `DROP COLUMN`, `RENAME COLUMN` และ `DROP TABLE`)
-3. เทียบรายการตารางและคอลัมน์จากทั้งสองฝั่ง ต้องเหมือนกันทุกตัว
+คำสั่งนี้ต้องมี **shadow database** (DB ชั่วคราวที่ Prisma ใช้ replay migration ทุกไฟล์แล้วดูผลลัพธ์)
+แต่เราไม่อยากต่อ DB จริง test เลยใช้ **PGlite** ซึ่งเป็น Postgres ตัวจริงที่ compile เป็น WebAssembly และรันอยู่ใน memory ของ test:
 
-> ทำไมไม่ใช้ `prisma migrate diff --from-migrations`? เพราะคำสั่งนั้นต้องมี shadow database (DB ชั่วคราว)
-> ซึ่งขัดกับหลัก offline วิธีนี้เทียบแค่ชื่อตารางและคอลัมน์ ไม่ได้เทียบ type หรือ index แต่ก็จับกรณีที่เจอบ่อยที่สุดได้
+1. `beforeAll` เปิด PGlite พร้อม socket server ที่ `127.0.0.1` บน port สุ่ม
+2. ส่ง URL ของ PGlite ให้ Prisma ทาง `SHADOW_DATABASE_URL` (ดู `prisma.config.ts`)
+   และเขียนทับ `DATABASE_URL` / `DATABASE_URL_UNPOOLED` ด้วย URL ที่ใช้ไม่ได้ เพื่อให้ **ไม่มีทางไปถึง Neon**
+3. Prisma replay migration ลง PGlite แล้วเทียบกับ `schema.prisma`
+   - exit code `0` แปลว่าตรงกัน
+   - exit code `2` แปลว่ามีการเปลี่ยนแปลงใน schema ที่ยังไม่มี migration
+4. `afterAll` ปิด server และทิ้ง PGlite ไปทั้งก้อน
+
+วิธีนี้จับได้ครบทุกแบบ ทั้งตาราง คอลัมน์ ชนิดข้อมูล index enum และ foreign key
+
+มี test คู่กันอีกตัว ("detects a schema change that has no migration") ที่แอบเพิ่ม field ลงใน schema ชั่วคราว
+แล้วเช็กว่าได้ exit code `2` จริง เป็นตัวอย่างของหลัก "test the test" ในหัวข้อ 5
+
+> ทำไม function `diff` ใน test ถึงเป็น async? เพราะ PGlite server รันอยู่ใน process เดียวกับ test
+> ถ้าเรียก Prisma แบบ sync (`execFileSync`) event loop จะถูกบล็อก server ก็จะตอบ Prisma ไม่ได้ แล้วค้างกันทั้งคู่ (deadlock)
 
 **วิธีแก้เมื่อ fail:** รัน `pnpm db:migrate:dev --name <ชื่อการเปลี่ยนแปลง>`
 
@@ -311,7 +321,7 @@ pnpm db:check
 
 - **ตรวจด้วย regex ไม่ได้ parse SQL จริง:** คำสั่งที่เขียนแปลกๆ (เช่นซ่อนใน `DO $$ ... $$` หรือ `EXECUTE format(...)`) อาจหลุดไปได้
   ด่านนี้ช่วยกันความพลาด ไม่ได้กันคนที่ตั้งใจหลบ **code review ยังจำเป็นเสมอ**
-- **เทียบ schema แค่ชื่อตารางและคอลัมน์:** ไม่ได้เทียบ type, index, default หรือ constraint
+- **PGlite ไม่ใช่ Neon:** PGlite คือ Postgres จริงแต่ไม่มี extension และค่าตั้งของ Neon ครบทุกตัว migration ที่ผ่านใน PGlite จึงยังมีโอกาสล้มบน Neon ได้ ให้ลองกับ Neon branch ก่อน deploy
 - **ไม่ได้กันคนที่รัน `prisma migrate deploy` หรือ `prisma db push` ตรงๆ:** ด่านอยู่ที่ script `pnpm db:*` เท่านั้น
 - **ไม่ได้แทน backup:** ก่อนรัน migration ที่มีความเสี่ยง ให้สร้าง Neon branch ไว้ก่อน หรือดูว่า point-in-time restore ย้อนได้ถึงเมื่อไร
 - **ไม่ได้สแกน secret ทุกชนิด:** เช็กเฉพาะ Postgres URL ส่วน key อื่น (AWS, cookie secret) ใช้ secret scanner ของ GitHub ช่วยได้

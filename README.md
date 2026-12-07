@@ -61,11 +61,11 @@ Teaching guide (Thai): [docs/security-and-testing.md](docs/security-and-testing.
 |---|---|---|
 | `unit` | `src/**/*.test.ts` | Pure logic: money, slips, commission queries |
 | `dom` | `src/**/*.test.tsx` | Components (jsdom + Testing Library) |
-| `db` | `prisma/tests/*.test.ts`, `src/server/db-url.test.ts` | Offline database safety checks (no DB connection) |
+| `db` | `prisma/tests/*.test.ts`, `src/server/db-url.test.ts` | Database safety checks (no real DB; in-memory PGlite for drift) |
 
 `pnpm test` runs all three (CI does too). `pnpm db:check` runs only `db`, and every `pnpm db:*` command runs it first. The `db` project checks that:
 
-- `schema.prisma` has no table or column without a migration;
+- `schema.prisma` matches the migrations exactly (tables, columns, types, indexes, enums, foreign keys). Prisma replays them into a throwaway in-memory PGlite, never a real database;
 - no applied migration was edited (`prisma/migration-checksums.json`). Add each new migration's hash after reviewing its SQL; the failing test prints the line;
 - no migration drops, truncates, deletes, rewrites, renames or retypes data without a `-- allow-destructive: <reason>` line;
 - no migration runs GRANT/REVOKE, changes roles, adds SECURITY DEFINER functions or touches `neon_auth`;
