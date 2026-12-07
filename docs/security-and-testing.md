@@ -340,3 +340,65 @@ pnpm db:check
 | อัปโหลดสลิป | รับเฉพาะ JPG/PNG/WEBP ไม่เกิน 5 MB, ตรวจ `bookingId` ด้วย regex กัน path traversal และใช้ key ใหม่ทุกครั้งจะได้ไม่ทับของเก่า | `src/server/slip.ts` |
 | ราคา | เก็บเป็นหน่วยสตางค์ (`Int`) ไม่ใช้ float จะได้ไม่มีปัญหาปัดเศษ | `src/lib/money.ts` |
 | ส่ง booking ซ้ำ | `idempotencyKey` ที่ unique ทำให้กดส่งสองครั้งได้งานเดียว | `prisma/schema.prisma` |
+
+---
+
+## 9. CI และ GitHub ruleset: ด่านสุดท้ายก่อนเข้า `main`
+
+`pnpm db:check` บนเครื่องเรากันได้ก็ต่อเมื่อเรา **รันมัน** ส่วน CI และ ruleset ทำให้กฎใช้กับ **ทุกคน ทุกครั้ง** โดยไม่ต้องพึ่งความจำ
+
+### 9.1 CI (`.github/workflows/ci.yml`)
+
+ทุก pull request และทุก push เข้า `main` จะรัน job แยกกันดังนี้:
+
+| Check | ทำอะไร |
+|---|---|
+| `lint` | ESLint |
+| `typecheck` | `next typegen && tsc --noEmit` |
+| `test (unit)` | vitest project `unit` (logic) |
+| `test (dom)` | vitest project `dom` (components) |
+| `test (db)` | vitest project `db` (ด่านตรวจ database ทั้งหมดในคู่มือนี้) |
+| `test (all projects listed)` | กันลืม: ถ้าเพิ่ม vitest project ใหม่แต่ไม่ได้ใส่ใน matrix ของ CI จะ fail |
+| `build` | build สำหรับ Cloudflare Workers |
+
+**ทำไมต้องแยก job:**
+
+- เห็นทันทีว่าพังที่หัวข้อไหน
+- แต่ละ job ตั้งเป็น required check ของตัวเองได้
+
+**ทำไม CI ถึงไม่มี secret ของ database:** CI ไม่ต้องใช้ เพราะทุก test เป็น offline (drift check ใช้ PGlite)
+ถ้า CI มี secret ก็จะมีโอกาสหลุดผ่าน PR ที่แก้ workflow ได้ ไม่มีเลยปลอดภัยที่สุด
+นอกจากนี้ยังตั้ง `permissions: contents: read` ไว้ให้ token ของ CI อ่านโค้ดได้อย่างเดียว
+
+### 9.2 Ruleset ของ `main` (ตั้งใน GitHub: Settings → Rules → Rulesets → `main`)
+
+| กฎ | ผล |
+|---|---|
+| Require a pull request before merging | push ตรงเข้า `main` ไม่ได้ ต้องผ่าน PR เท่านั้น |
+| Require conversation resolution | ถ้ายังมี review comment ค้างอยู่ จะ merge ไม่ได้ |
+| Require status checks to pass (ทั้ง 7 check ด้านบน จาก GitHub Actions เท่านั้น) | ต้องเขียวทุกหัวข้อถึงจะ merge ได้ |
+| Require branches to be up to date | ต้องทดสอบกับ `main` ล่าสุดก่อน กันกรณีที่สอง PR ผ่านแยกกันแต่พังเมื่อรวมกัน |
+| Block force pushes | ห้าม rewrite history ของ `main` |
+| Restrict deletions | ห้ามลบ branch `main` |
+| Bypass list: ว่าง | กฎใช้กับทุกคน รวมถึง admin |
+
+**ข้อสังเกต:**
+
+- **Approvals = 0:** repo นี้มีคนทำคนเดียว และ GitHub ไม่ให้ approve PR ของตัวเอง
+  ถ้าตั้งเป็น 1 จะ merge อะไรไม่ได้เลย ถ้ามีคนร่วมทีมเพิ่มเมื่อไร ให้เปลี่ยนเป็น 1
+- **ผูก check ไว้กับ GitHub Actions (integration id 15368):** กันไม่ให้ใครใช้ token ส่ง status ชื่อ `test (db)` ปลอมๆ มาว่า "ผ่าน"
+- **ถ้าเปลี่ยนชื่อ job ใน `ci.yml` ต้องแก้ ruleset ด้วย** ไม่อย่างนั้น PR จะรอ check ชื่อเก่าที่ไม่มีวันมา แล้วค้างไปตลอด
+- **กรณีฉุกเฉิน:** admin ปิด ruleset ชั่วคราวได้ (Enforcement → Disabled) แต่ทุกครั้งที่เปลี่ยนจะถูกบันทึกไว้ใน history ของ ruleset
+
+### 9.3 ภาพรวมทั้งหมด
+
+```
+แก้โค้ด → pnpm test / pnpm db:check บนเครื่อง
+       → push branch → เปิด PR
+       → CI รัน 7 checks ───────► ruleset: ต้องผ่านทุกข้อ + resolve comment ครบ + up to date
+       → merge เข้า main (ผ่าน PR เท่านั้น ห้าม force push ห้ามลบ)
+       → pnpm db:migrate (รัน db:check ซ้ำก่อนแตะ Neon)
+```
+
+**คำถามชวนคิด:** ทำไม `test (db)` ต้องรันทั้งใน CI และใน `pnpm db:migrate`? รันที่เดียวพอไหม?
+(ใบ้: ถ้ามีคนรัน migrate จาก branch ที่ยังไม่ได้เปิด PR จะเกิดอะไรขึ้น?)

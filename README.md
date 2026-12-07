@@ -63,7 +63,7 @@ Teaching guide (Thai): [docs/security-and-testing.md](docs/security-and-testing.
 | `dom` | `src/**/*.test.tsx` | Components (jsdom + Testing Library) |
 | `db` | `prisma/tests/*.test.ts`, `src/server/db-url.test.ts` | Database safety checks (no real DB; in-memory PGlite for drift) |
 
-`pnpm test` runs all three (CI does too). `pnpm db:check` runs only `db`, and every `pnpm db:*` command runs it first. The `db` project checks that:
+`pnpm test` runs all three. CI runs each project as its own job, and the `main` ruleset requires every CI job to pass. Changes reach `main` only through a pull request; force pushes and deleting `main` are blocked, with no bypass (guide section 9). `pnpm db:check` runs only `db`, and every `pnpm db:*` command runs it first. The `db` project checks that:
 
 - `schema.prisma` matches the migrations exactly (tables, columns, types, indexes, enums, foreign keys). Prisma replays them into a throwaway in-memory PGlite, never a real database;
 - no applied migration was edited (`prisma/migration-checksums.json`). Add each new migration's hash after reviewing its SQL; the failing test prints the line;

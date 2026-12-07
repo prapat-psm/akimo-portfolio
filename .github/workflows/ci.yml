@@ -1,12 +1,25 @@
 name: CI
 
+# Every job below is a required status check in the "main" GitHub ruleset:
+# a pull request can merge into main only when all of them pass.
+# If you rename a job (or a matrix value), update the ruleset too, or PRs will wait forever
+# for a check that never reports. See docs/security-and-testing.md, section 9.
+
 on:
   pull_request:
   push:
     branches: [main]
+  merge_group:
+
+permissions:
+  contents: read # least privilege: CI only reads the code
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,6 +30,58 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - run: pnpm test
+
+  test:
+    # One job per vitest project, so each shows up (and is required) on its own:
+    # unit = pure logic, dom = components, db = offline database safety checks.
+    name: test (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [unit, dom, db]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run --project ${{ matrix.project }}
+
+  test-coverage-of-projects:
+    # Guards the matrix above: fails if vitest gains a project that CI does not run.
+    name: test (all projects listed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every vitest project is in the CI matrix
+        run: |
+          projects=$(grep -oE "name: '[a-z]+'" vitest.config.mts | sed -E "s/name: '([a-z]+)'/\1/" | sort | tr '\n' ' ')
+          echo "vitest projects: $projects"
+          [ "$projects" = "db dom unit " ] || { echo "::error::Update the test matrix in ci.yml and the ruleset's required checks"; exit 1; }
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm exec opennextjs-cloudflare build
