@@ -1,6 +1,6 @@
 /**
  * End-to-end check of the Neon services from your machine:
- *   npm run neon:smoke
+ *   pnpm neon:smoke
  * Needs the env vars from `neon deploy` / `neon env pull` in .env.local.
  */
 import { neonConfig } from '@neondatabase/serverless';
@@ -10,11 +10,13 @@ import { Files } from 'files-sdk';
 import { neon } from 'files-sdk/neon';
 import ws from 'ws';
 import { PrismaClient } from '../src/generated/prisma-node/client';
+import { assertSafeDatabaseUrl, redactDatabaseUrls } from '../src/server/db-url';
 
 config({ path: ['.env.local', '.env'], quiet: true });
 neonConfig.webSocketConstructor = ws;
 
 async function postgres() {
+  assertSafeDatabaseUrl(process.env.DATABASE_URL, 'DATABASE_URL');
   const db = new PrismaClient({ adapter: new PrismaNeon({ connectionString: process.env.DATABASE_URL! }) });
   try {
     const types = await db.commissionType.count();
@@ -46,7 +48,7 @@ for (const [name, fn] of Object.entries({ postgres, storage, auth })) {
   try {
     console.log(`PASS ${name}: ${await fn()}`);
   } catch (e) {
-    console.log(`FAIL ${name}: ${(e as Error).message}`);
+    console.log(`FAIL ${name}: ${redactDatabaseUrls((e as Error).message)}`);
     process.exitCode = 1;
   }
 }

@@ -14,10 +14,11 @@
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "postinstall": "prisma generate",
-    "db:migrate": "prisma migrate deploy",
-    "db:migrate:dev": "prisma migrate dev",
-    "db:seed": "prisma db seed",
-    "neon:smoke": "tsx scripts/neon-smoke.ts"
+    "db:check": "vitest run --project db",
+    "db:migrate": "pnpm db:check && prisma migrate deploy",
+    "db:migrate:dev": "pnpm db:check && prisma migrate dev",
+    "db:seed": "pnpm db:check && prisma db seed",
+    "neon:smoke": "tsx scripts/neon-smoke.mts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",
@@ -37,6 +38,8 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite-socket": "^0.3.1",
     "@tailwindcss/turbopack": "^4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
