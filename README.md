@@ -33,3 +33,21 @@ Everything Akimo changes lives in `src/content/`:
 - Every route must stay static (`dynamic = 'error'` in the root layout). This keeps each request well inside the Workers free plan's 10 ms CPU limit.
 - `cacheComponents` is off: with it on, the prerendered page hung with a 500 under `wrangler dev` (OpenNext 1.20.16). Re-test before enabling it.
 - Images are `unoptimized` and served as static assets, so no Cloudflare Images or R2 setup is needed.
+
+## Phase 2: Neon backend
+
+`neon.ts` declares the Neon services: Postgres, Neon Auth (managed Better Auth) and a private `uploads` bucket for payment slips.
+
+```bash
+neon login                 # once
+neon deploy                # provisions neon.ts, writes env vars to .env.local
+openssl rand -base64 32    # put it in .env.local as NEON_AUTH_COOKIE_SECRET
+npm run db:migrate         # apply prisma/migrations (direct URL)
+npm run db:seed            # price list + settings row
+npm run neon:smoke         # checks Postgres, storage and Auth end to end
+```
+
+- Prisma 7 with `@prisma/adapter-neon` (WebSocket driver, `runtime = "workerd"`): Workers cannot open TCP sockets. One client per request (`src/server/db.ts`).
+- Schema: `prisma/schema.prisma`. Change it, then `npm run db:migrate:dev -- --name <change>`.
+- Workers secrets: copy `.dev.vars.example` to `.dev.vars` for `npm run preview`, and `npx wrangler secret put <NAME>` for production.
+- `/api/auth/[...path]` is the only dynamic route; pages stay static.
