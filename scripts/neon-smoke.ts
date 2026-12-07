@@ -9,7 +9,7 @@ import { config } from 'dotenv';
 import { Files } from 'files-sdk';
 import { neon } from 'files-sdk/neon';
 import ws from 'ws';
-import { PrismaClient } from '../src/generated/prisma/client';
+import { PrismaClient } from '../src/generated/prisma-node/client';
 
 config({ path: ['.env.local', '.env'], quiet: true });
 neonConfig.webSocketConstructor = ws;

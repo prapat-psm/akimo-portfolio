@@ -8,6 +8,15 @@ generator client {
   runtime  = "workerd"
 }
 
+// Same schema, built for Node.js: used by scripts (seed, smoke test) run with tsx.
+// The workerd build above loads its query compiler as a Workers WASM import,
+// which Node cannot load.
+generator nodeClient {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma-node"
+  runtime  = "nodejs"
+}
+
 datasource db {
   provider = "postgresql"
 }

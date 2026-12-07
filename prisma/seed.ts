@@ -3,7 +3,7 @@ import { neonConfig } from '@neondatabase/serverless';
 import { config } from 'dotenv';
 import ws from 'ws';
 import { commissionTypes } from '../src/content/commissions';
-import { PrismaClient } from '../src/generated/prisma/client';
+import { PrismaClient } from '../src/generated/prisma-node/client';
 
 config({ path: ['.env.local', '.env'], quiet: true });
 neonConfig.webSocketConstructor = ws; // Node has no global WebSocket client here
