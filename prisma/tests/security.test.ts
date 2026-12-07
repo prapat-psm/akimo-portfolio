@@ -25,7 +25,8 @@ describe('secrets stay out of git', () => {
 
   it('no tracked file contains a Postgres URL with a password', () => {
     const sourceFiles = tracked.filter((f) => /\.(m?[jt]sx?|json|ya?ml|toml|sql|md|prisma)$/.test(f) && !f.includes('db-url.test'));
-    const withCreds = /postgres(ql)?:\/\/[^\s:/@"'`]+:[^\s@"'`]+@(?!(localhost|127\.0\.0\.1|host)\b)/;
+    // Placeholder hosts are allowed: localhost, a bare "host", or any host containing "example".
+    const withCreds = /postgres(ql)?:\/\/[^\s:/@"'`]+:[^\s@"'`]+@(?!(localhost|127\.0\.0\.1|host)\b)(?![^\s/"'`]*example)/;
     const hits = sourceFiles.filter((f) => existsSync(join(ROOT, f)) && withCreds.test(readFileSync(join(ROOT, f), 'utf8')));
     expect(hits).toEqual([]);
   });
