@@ -1,6 +1,6 @@
 /**
  * End-to-end check of the Neon services from your machine:
- *   npm run neon:smoke
+ *   pnpm neon:smoke
  * Needs the env vars from `neon deploy` / `neon env pull` in .env.local.
  */
 import { neonConfig } from '@neondatabase/serverless';

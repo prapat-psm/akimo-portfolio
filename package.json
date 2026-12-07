@@ -17,7 +17,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "prisma db seed",
-    "neon:smoke": "tsx scripts/neon-smoke.ts"
+    "neon:smoke": "tsx scripts/neon-smoke.mts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",
