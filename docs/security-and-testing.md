@@ -369,6 +369,7 @@ pnpm db:check
 **ทำไม CI ถึงไม่มี secret ของ database:** CI ไม่ต้องใช้ เพราะทุก test เป็น offline (drift check ใช้ PGlite)
 ถ้า CI มี secret ก็จะมีโอกาสหลุดผ่าน PR ที่แก้ workflow ได้ ไม่มีเลยปลอดภัยที่สุด
 นอกจากนี้ยังตั้ง `permissions: contents: read` ไว้ให้ token ของ CI อ่านโค้ดได้อย่างเดียว
+(ข้อยกเว้นเดียว: job `deploy` ที่รันหลัง merge เข้า `main` ใช้ Cloudflare token จาก environment `production` ดู `docs/ci-cd.md`)
 
 ### 9.2 Ruleset "Protect main"
 
@@ -403,6 +404,7 @@ pnpm db:check
        → push branch → เปิด PR
        → CI รัน 7 checks ───────► ruleset: ต้องผ่านทุกข้อ + resolve comment ครบ + up to date
        → merge เข้า main (ผ่าน PR เท่านั้น ห้าม force push ห้ามลบ)
+       → CI รันซ้ำบน main แล้ว job deploy ขึ้น Cloudflare อัตโนมัติ (docs/ci-cd.md)
        → pnpm db:migrate (รัน db:check ซ้ำก่อนแตะ Neon)
 ```
 
