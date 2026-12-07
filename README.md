@@ -48,6 +48,7 @@ pnpm neon:smoke         # checks Postgres, storage and Auth end to end
 ```
 
 - Prisma 7 with `@prisma/adapter-neon` (WebSocket driver, `runtime = "workerd"`): Workers cannot open TCP sockets. One client per request (`src/server/db.ts`).
+- Safety: `pnpm db:check` (also part of `pnpm test`) runs before every `pnpm db:migrate` and `pnpm db:seed`. It blocks data-losing SQL in migrations (DROP, TRUNCATE, DELETE/UPDATE without WHERE, type changes) unless the file has a `-- safe-destructive: <why>` line, checks that `schema.prisma` matches the migrations (in-memory PGlite, never a real DB), refuses a pooled URL for migrations, validates seed data, and checks the `server-only` and secret rules.
 - Schema: `prisma/schema.prisma`. Change it, then `pnpm db:migrate:dev --name <change>`.
 - Workers secrets: copy `.dev.vars.example` to `.dev.vars` for `pnpm preview`, and `pnpm exec wrangler secret put <NAME>` for production.
 - `/api/auth/[...path]` is the only dynamic route; pages stay static.
