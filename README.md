@@ -14,11 +14,11 @@ Architecture and phase 2 (booking system) plan: https://claude.ai/artifact/SmNzs
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Next.js dev server |
-| `npm test` | Run all vitest tests once |
-| `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
-| `npm run preview` | Build for Workers and run it locally with wrangler |
-| `npm run deploy` | Build and deploy to Cloudflare (run `npx wrangler login` first) |
+| `pnpm dev` | Next.js dev server |
+| `pnpm test` | Run all vitest tests once |
+| `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
+| `pnpm preview` | Build for Workers and run it locally with wrangler |
+| `pnpm run deploy` (not `pnpm deploy`, a built-in pnpm command) | Build and deploy to Cloudflare (run `pnpm exec wrangler login` first) |
 
 ## Editing content
 
@@ -42,12 +42,12 @@ Everything Akimo changes lives in `src/content/`:
 neon login                 # once
 neon deploy                # provisions neon.ts, writes env vars to .env.local
 openssl rand -base64 32    # put it in .env.local as NEON_AUTH_COOKIE_SECRET
-npm run db:migrate         # apply prisma/migrations (direct URL)
-npm run db:seed            # price list + settings row
-npm run neon:smoke         # checks Postgres, storage and Auth end to end
+pnpm db:migrate         # apply prisma/migrations (direct URL)
+pnpm db:seed            # price list + settings row
+pnpm neon:smoke         # checks Postgres, storage and Auth end to end
 ```
 
 - Prisma 7 with `@prisma/adapter-neon` (WebSocket driver, `runtime = "workerd"`): Workers cannot open TCP sockets. One client per request (`src/server/db.ts`).
-- Schema: `prisma/schema.prisma`. Change it, then `npm run db:migrate:dev -- --name <change>`.
-- Workers secrets: copy `.dev.vars.example` to `.dev.vars` for `npm run preview`, and `npx wrangler secret put <NAME>` for production.
+- Schema: `prisma/schema.prisma`. Change it, then `pnpm db:migrate:dev --name <change>`.
+- Workers secrets: copy `.dev.vars.example` to `.dev.vars` for `pnpm preview`, and `pnpm exec wrangler secret put <NAME>` for production.
 - `/api/auth/[...path]` is the only dynamic route; pages stay static.
