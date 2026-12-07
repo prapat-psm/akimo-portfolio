@@ -1,6 +1,7 @@
 name: CI
 
-# Every job below is a required status check in the "main" GitHub ruleset:
+# Every job below is a required status check in the GitHub ruleset "Protect main"
+# (.github/rulesets/protect-main.json):
 # a pull request can merge into main only when all of them pass.
 # If you rename a job (or a matrix value), update the ruleset too, or PRs will wait forever
 # for a check that never reports. See docs/security-and-testing.md, section 9.

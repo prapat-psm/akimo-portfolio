@@ -370,7 +370,10 @@ pnpm db:check
 ถ้า CI มี secret ก็จะมีโอกาสหลุดผ่าน PR ที่แก้ workflow ได้ ไม่มีเลยปลอดภัยที่สุด
 นอกจากนี้ยังตั้ง `permissions: contents: read` ไว้ให้ token ของ CI อ่านโค้ดได้อย่างเดียว
 
-### 9.2 Ruleset ของ `main` (ตั้งใน GitHub: Settings → Rules → Rulesets → `main`)
+### 9.2 Ruleset "Protect main"
+
+กฎถูกเก็บเป็นโค้ดไว้ที่ `.github/rulesets/protect-main.json` ส่วนใน GitHub ดูได้ที่ Settings → Rules → Rulesets → "Protect main"
+ถ้าแก้ไฟล์นี้ ต้องอัปเดตใน GitHub ด้วย (คำสั่งอยู่ท้ายหัวข้อนี้)
 
 | กฎ | ผล |
 |---|---|
@@ -378,6 +381,7 @@ pnpm db:check
 | Require conversation resolution | ถ้ายังมี review comment ค้างอยู่ จะ merge ไม่ได้ |
 | Require status checks to pass (ทั้ง 7 check ด้านบน จาก GitHub Actions เท่านั้น) | ต้องเขียวทุกหัวข้อถึงจะ merge ได้ |
 | Require branches to be up to date | ต้องทดสอบกับ `main` ล่าสุดก่อน กันกรณีที่สอง PR ผ่านแยกกันแต่พังเมื่อรวมกัน |
+| Merge ได้แค่แบบ squash หรือ merge commit | ไม่มี rebase merge, history ของ `main` อ่านง่ายและย้อนกลับได้ทีละ PR |
 | Block force pushes | ห้าม rewrite history ของ `main` |
 | Restrict deletions | ห้ามลบ branch `main` |
 | Bypass list: ว่าง | กฎใช้กับทุกคน รวมถึง admin |
@@ -388,6 +392,8 @@ pnpm db:check
   ถ้าตั้งเป็น 1 จะ merge อะไรไม่ได้เลย ถ้ามีคนร่วมทีมเพิ่มเมื่อไร ให้เปลี่ยนเป็น 1
 - **ผูก check ไว้กับ GitHub Actions (integration id 15368):** กันไม่ให้ใครใช้ token ส่ง status ชื่อ `test (db)` ปลอมๆ มาว่า "ผ่าน"
 - **ถ้าเปลี่ยนชื่อ job ใน `ci.yml` ต้องแก้ ruleset ด้วย** ไม่อย่างนั้น PR จะรอ check ชื่อเก่าที่ไม่มีวันมา แล้วค้างไปตลอด
+- **อัปเดต ruleset จากไฟล์:**
+  `gh api -X PUT repos/prapat-psm/akimo-portfolio/rulesets/<id> --input .github/rulesets/protect-main.json`
 - **กรณีฉุกเฉิน:** admin ปิด ruleset ชั่วคราวได้ (Enforcement → Disabled) แต่ทุกครั้งที่เปลี่ยนจะถูกบันทึกไว้ใน history ของ ruleset
 
 ### 9.3 ภาพรวมทั้งหมด
