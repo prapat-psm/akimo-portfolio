@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
-import { visibleLinks } from '@/content/links';
+import { getVisibleLinks } from '@/server/content';
+import { getDb } from '@/server/db';
 
 export const metadata: Metadata = { title: 'ลิงก์' };
 
-export default function LinksPage() {
+export default async function LinksPage() {
+  const links = await getVisibleLinks(getDb());
   return (
     <div className="mx-auto flex max-w-md flex-col gap-6 text-center">
       <h1 className="text-3xl font-medium">ติดตาม Akimo</h1>
       <ul className="flex flex-col gap-3">
-        {visibleLinks.map((l) => (
+        {links.map((l) => (
           <li key={l.id}>
             <a
               href={l.href}

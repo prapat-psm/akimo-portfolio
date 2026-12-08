@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { commissionTypes } from './commissions';
-import { artworks } from './gallery';
 import { hireLink, socialLinks, visibleLinks } from './links';
 
 describe('commission prices', () => {
@@ -32,15 +31,5 @@ describe('links', () => {
 
   it('sends "hire" to VGen', () => {
     expect(hireLink.id).toBe('vgen');
-  });
-});
-
-describe('gallery', () => {
-  it('only lists web-sized images with a known commission type', () => {
-    const types = new Set(commissionTypes.map((c) => c.id));
-    for (const a of artworks) {
-      expect(types.has(a.type)).toBe(true);
-      expect(Math.max(a.width, a.height)).toBeLessThanOrEqual(1600);
-    }
   });
 });

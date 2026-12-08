@@ -1,11 +1,10 @@
 import Link from 'next/link';
-import { visibleLinks } from '@/content/links';
 
-export function SiteFooter() {
+export function SiteFooter({ links }: { links: { id: string; label: string; href: string }[] }) {
   return (
     <footer className="flex flex-col gap-3 border-t-2 border-dotted border-peach-soft px-5 py-6 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-10">
       <ul className="flex flex-wrap gap-x-4 gap-y-1">
-        {visibleLinks.map((l) => (
+        {links.map((l) => (
           <li key={l.id}>
             <a href={l.href} target="_blank" rel="noopener noreferrer" className="hover:text-peach-ink">
               {l.label}

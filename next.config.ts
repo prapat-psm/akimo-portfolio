@@ -9,6 +9,36 @@ const nextConfig: NextConfig = {
   // Gallery images are pre-resized web copies in public/gallery, served as static
   // assets. This skips Cloudflare Images, which needs extra setup.
   images: { unoptimized: true },
+  // Turbopack loads Prisma's query compiler WASM through a dynamic path, so file tracing
+  // conservatively pulls in the whole project (CLI engines for every database, PGlite, ...).
+  // None of it runs in the Worker; without this the upload is ~19 MB gzip (free plan max: 3 MB).
+  outputFileTracingExcludes: {
+    '*': [
+      '**/node_modules/prisma/**',
+      '**/node_modules/@prisma/engines/**',
+      '**/node_modules/@prisma/studio-core/**',
+      '**/node_modules/@electric-sql/**',
+      '**/node_modules/typescript/**',
+      '**/node_modules/wrangler/**',
+      '**/node_modules/esbuild/**',
+      '**/node_modules/@esbuild/**',
+      '**/node_modules/miniflare/**',
+      '**/node_modules/workerd/**',
+      '**/node_modules/@cloudflare/workerd-*/**',
+      '**/node_modules/vitest/**',
+      '**/node_modules/@vitest/**',
+      '**/node_modules/jsdom/**',
+      '**/node_modules/eslint*/**',
+      '**/next/dist/compiled/@vercel/og/**', // OG image rendering: not used
+      '**/next/dist/compiled/@mswjs/**',
+      'src/generated/prisma-node/**',
+      'prisma/**',
+      'scripts/**',
+      '.git/**',
+    ],
+  },
+  // Admin gallery uploads go through a server action (3 MB image + form fields).
+  experimental: { serverActions: { bodySizeLimit: '4mb' } },
   turbopack: {
     rules: {
       '*.css': {

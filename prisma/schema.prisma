@@ -2,10 +2,13 @@
 // matching src/lib/money.ts, so no float rounding ever touches prices.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider      = "prisma-client"
+  output        = "../src/generated/prisma"
   // Query compiler build for Cloudflare Workers (no Rust engine, no TCP).
-  runtime  = "workerd"
+  runtime       = "workerd"
+  // "small" query compiler: about half the WASM size, a little slower per query.
+  // Keeps the Worker under the free plan's 3 MB (gzip) upload limit.
+  compilerBuild = "small"
 }
 
 // Same schema, built for Node.js: used by scripts (seed, smoke test) run with tsx.
@@ -66,6 +69,7 @@ model CommissionType {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   bookings      Booking[]
+  artworks      Artwork[]
 
   @@map("commission_types")
 }
@@ -82,16 +86,17 @@ model Setting {
 /// App profile. Login itself lives in Neon Auth (neon_auth schema);
 /// authUserId links the two.
 model User {
-  id         String    @id @default(cuid())
-  authUserId String    @unique
-  email      String    @unique
+  id         String        @id @default(cuid())
+  authUserId String        @unique
+  email      String        @unique
   firstName  String
   lastName   String
-  role       Role      @default(CLIENT)
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  role       Role          @default(CLIENT)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
   bookings   Booking[]
-  verified   Payment[] @relation("VerifiedBy")
+  verified   Payment[]     @relation("VerifiedBy")
+  edits      PageContent[]
 
   @@map("users")
 }
@@ -144,4 +149,34 @@ model Payment {
 
   @@index([bookingId, type])
   @@map("payments")
+}
+
+// Editable text for one public page, written from /admin. `data` is validated by the
+// zod schema for its key (src/content/schemas.ts); a missing row means "use the defaults".
+model PageContent {
+  key         String   @id // "home" | "commission" | "tos" | "privacy" | "links"
+  data        Json
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+  updatedBy   User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("page_contents")
+}
+
+// One gallery image. The file lives in the "uploads" bucket under gallery/ and is
+// served by /media/gallery/<file>.
+model Artwork {
+  id               String          @id @default(cuid())
+  imageKey         String          @unique
+  title            String
+  commissionTypeId String?
+  commissionType   CommissionType? @relation(fields: [commissionTypeId], references: [id], onDelete: SetNull)
+  width            Int
+  height           Int
+  sortOrder        Int             @default(0)
+  published        Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+
+  @@index([published, sortOrder])
+  @@map("artworks")
 }

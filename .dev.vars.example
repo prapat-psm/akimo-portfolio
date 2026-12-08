@@ -9,3 +9,10 @@ AWS_ENDPOINT_URL_S3=
 AWS_REGION=
 AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
+# Comma-separated owner emails: always admin once the email is verified (Akimo + site owner).
+# Staff are added later from /admin/team.
+ADMIN_EMAILS=
+# Cloudflare Turnstile (dashboard → Turnstile → add widget for your domain).
+# Leave empty in local dev: Cloudflare's always-pass test keys are used outside production.
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=

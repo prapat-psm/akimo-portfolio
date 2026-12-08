@@ -8,6 +8,11 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  // Free Workers rate limit binding for form submits (src/server/rate-limit.ts).
+  // period must be 10 or 60 seconds. namespace_id is any number unique in the account.
+  "ratelimits": [
+    { "name": "BOOKING_LIMITER", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }
+  ],
   "services": [
     {
       // Self-reference, must match "name" (https://opennext.js.org/cloudflare/caching)

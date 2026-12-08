@@ -88,6 +88,13 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec opennextjs-cloudflare build
+      - name: Worker fits the free plan (3 MB gzip)
+        # Bundles exactly what `wrangler deploy` would upload, without uploading.
+        run: |
+          out=$(pnpm exec wrangler deploy --dry-run --outdir /tmp/worker-dry-run)
+          echo "$out" | grep 'Total Upload'
+          kib=$(echo "$out" | sed -nE 's/.*gzip: ([0-9.]+) KiB.*/\1/p' | cut -d. -f1)
+          [ -n "$kib" ] && [ "$kib" -lt 3000 ] || { echo "::error::Worker is ${kib} KiB gzip; the free plan limit is 3 MB"; exit 1; }
 
   deploy:
     # CD: runs only after a merge into main (a push to main), and only when every check above passed.
