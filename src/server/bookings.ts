@@ -108,3 +108,43 @@ export async function createBooking(
     return { ok: true, bookingId: winner.id, queueNo: winner.queueNo, duplicate: true };
   }
 }
+
+/** What the booking detail page shows. */
+export const bookingDetailSelect = {
+  id: true,
+  queueNo: true,
+  userId: true,
+  clientName: true,
+  clientEmail: true,
+  commissionName: true,
+  unitPriceThbMinor: true,
+  characters: true,
+  commercial: true,
+  totalThbMinor: true,
+  finalPriceThbMinor: true,
+  brief: true,
+  status: true,
+  source: true,
+  createdAt: true,
+  updatedAt: true,
+  payments: {
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, type: true, amountThbMinor: true, status: true, createdAt: true, verifiedAt: true },
+  },
+} as const;
+
+/**
+ * One booking for the person looking at it: its owner, or an admin. Anyone else gets
+ * null (the page answers 404, so queue numbers cannot be probed).
+ */
+export async function getBookingForViewer(
+  db: Pick<Db, 'booking'>,
+  queueNo: number,
+  viewer: { id: string; isAdmin: boolean },
+) {
+  if (!Number.isSafeInteger(queueNo) || queueNo < 1) return null;
+  const booking = await db.booking.findUnique({ where: { queueNo }, select: bookingDetailSelect });
+  if (!booking) return null;
+  if (!viewer.isAdmin && booking.userId !== viewer.id) return null;
+  return booking;
+}
