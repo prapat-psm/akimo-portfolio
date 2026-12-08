@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { SubmitButton } from '@/components/submit-button';
 import { ui } from '@/components/ui';
 import { STATUS_LABEL } from '@/lib/booking-status';
@@ -58,6 +59,9 @@ export default async function AdminHome() {
                 </summary>
                 <p className="mt-3 text-sm text-ink-muted">{b.clientEmail}</p>
                 <p className="mt-2 whitespace-pre-line">{b.brief}</p>
+                <Link href={`/account/bookings/${b.queueNo}`} className="mt-3 inline-block text-sm text-peach-ink underline underline-offset-4">
+                  เปิดหน้ารายละเอียดงาน
+                </Link>
               </details>
             </li>
           ))}

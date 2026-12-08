@@ -62,9 +62,10 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
             {bookings.map((b) => (
               <li key={b.id} className="flex flex-col gap-3 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
+                  <Link href={`/account/bookings/${b.queueNo}`} className="hover:text-peach-ink">
                     <span className="font-display">#{b.queueNo}</span> {b.commissionName}
-                  </span>
+                    <span className="ml-2 text-sm text-peach-ink underline underline-offset-4">ดูรายละเอียด</span>
+                  </Link>
                   <span className="text-sm text-ink-muted">
                     {formatMoney({ amountMinor: b.totalThbMinor, currency: 'THB' })} ·{' '}
                     {b.createdAt.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' })}
