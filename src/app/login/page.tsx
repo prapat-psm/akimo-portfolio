@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { GoogleButton } from '@/components/auth/google-button';
 import { safeNext } from '@/lib/safe-next';
 import { getCurrentUser } from '@/server/session';
 import { LoginForm } from './login-form';
@@ -13,7 +15,15 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
       <h1 className="text-3xl font-medium">เข้าสู่ระบบ</h1>
+      <GoogleButton next={target} />
+      <p className="text-center text-sm text-ink-muted">หรือใช้อีเมลที่สมัครไว้</p>
       <LoginForm next={target} />
+      <p className="text-center text-sm">
+        ยังไม่มีบัญชี?{' '}
+        <Link href={`/signup?next=${encodeURIComponent(target)}`} className="text-peach-ink underline underline-offset-4">
+          สมัครสมาชิก
+        </Link>
+      </p>
     </div>
   );
 }
