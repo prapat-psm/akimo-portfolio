@@ -9,6 +9,7 @@ import { requireAdmin } from '@/server/session';
 import { getFiles } from '@/server/storage';
 import { parseAdminEmails } from '@/server/users';
 import { contentFromForm, pricesFromForm } from './form-data';
+import { clearMemo } from '@/server/memo';
 
 /**
  * Every action here starts with requireAdmin(). Server actions are public HTTP
@@ -18,7 +19,11 @@ import { contentFromForm, pricesFromForm } from './form-data';
 export type AdminState = { ok?: string; error?: string };
 
 /** Pages read on every request; this clears the browser's router cache too. */
-const refreshSite = () => revalidatePath('/', 'layout');
+// Saves also clear this isolate's public-page cache; other isolates catch up within PUBLIC_TTL_MS.
+const refreshSite = () => {
+  clearMemo();
+  revalidatePath('/', 'layout');
+};
 
 export async function setCommissionsOpen(open: boolean) {
   await requireAdmin();

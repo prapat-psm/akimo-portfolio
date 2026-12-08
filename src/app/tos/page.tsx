@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
-import { getContent } from '@/server/content';
-import { getDb } from '@/server/db';
+import { publicData } from '@/server/public-data';
 
 export const metadata: Metadata = { title: 'เงื่อนไขการจ้าง' };
 
 export default async function TosPage() {
-  const { items } = await getContent(getDb(), 'tos');
+  const { items } = await publicData.content('tos');
   return (
     <div className="flex max-w-[65ch] flex-col gap-6">
       <h1 className="text-3xl font-medium">เงื่อนไขการจ้าง</h1>

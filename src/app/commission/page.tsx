@@ -2,19 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ExternalButton } from '@/components/external-button';
 import { PriceTable } from '@/components/price-table';
-import { getCommissionTypes, isCommissionOpen } from '@/server/commissions';
-import { getContent, getVisibleLinks } from '@/server/content';
-import { getDb } from '@/server/db';
+import { publicData } from '@/server/public-data';
 
 export const metadata: Metadata = { title: 'ราคา' };
 
 export default async function CommissionPage() {
-  const db = getDb();
   const [t, types, open, links] = await Promise.all([
-    getContent(db, 'commission'),
-    getCommissionTypes(db),
-    isCommissionOpen(db),
-    getVisibleLinks(db),
+    publicData.content('commission'),
+    publicData.commissionTypes(),
+    publicData.commissionOpen(),
+    publicData.links(),
   ]);
   const hire = links.find((l) => l.primary);
 
