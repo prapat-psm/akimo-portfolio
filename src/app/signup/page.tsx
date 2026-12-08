@@ -15,9 +15,9 @@ export default async function SignupPage({ searchParams }: PageProps<'/signup'>)
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
       <h1 className="text-3xl font-medium">สมัครสมาชิก</h1>
-      <GoogleButton next={target} label="สมัครด้วย Google" />
-      <p className="text-center text-sm text-ink-muted">หรือสมัครด้วยอีเมล</p>
       <SignupForm next={target} />
+      <p className="text-center text-sm text-ink-muted">หรือ</p>
+      <GoogleButton next={target} label="สมัครด้วย Google" />
       <p className="text-center text-sm">
         มีบัญชีแล้ว?{' '}
         <Link href={`/login?next=${encodeURIComponent(target)}`} className="text-peach-ink underline underline-offset-4">

@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { authErrorMessage } from '@/components/auth/auth-error';
 import { ui } from '@/components/ui';
 import { authClient } from '@/lib/auth-client';
+import { withWelcome } from '@/lib/welcome';
 
 /**
  * Email + password sign-in only (sign-up lives on /signup).
@@ -35,7 +36,7 @@ export function LoginForm({ next }: { next: string }) {
         );
         return;
       }
-      router.replace(next);
+      router.replace(withWelcome(next));
       router.refresh();
     } catch (err) {
       setError(authErrorMessage(err, 'เข้าสู่ระบบไม่สำเร็จ'));

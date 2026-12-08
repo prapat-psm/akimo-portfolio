@@ -29,12 +29,24 @@ export default async function BookPage() {
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <div>
-        <h1 className="text-3xl font-medium">จ้างงาน</h1>
-        <p className="text-ink-muted">
-          ในนาม {user.firstName} {user.lastName} ({user.email})
-        </p>
-      </div>
+      <h1 className="text-3xl font-medium">จ้างงาน</h1>
+      <section aria-label="ผู้จ้าง" className="flex items-center justify-between gap-4 rounded-2xl border border-peach-soft bg-page/40 px-5 py-4">
+        <div className="flex items-center gap-3">
+          <span aria-hidden className="grid size-10 place-items-center rounded-full bg-peach font-medium">
+            {user.firstName?.slice(0, 1).toUpperCase()}
+          </span>
+          <div>
+            <p className="text-xs text-ink-muted">จ้างในชื่อ</p>
+            <p className="font-medium">
+              {user.firstName} {user.lastName}
+            </p>
+            <p className="text-sm text-ink-muted">{user.email} · ใช้อีเมลนี้แจ้งสถานะงาน</p>
+          </div>
+        </div>
+        <Link href="/account/profile?next=/commission/book" className="text-sm text-peach-ink underline underline-offset-4">
+          แก้ไขชื่อ
+        </Link>
+      </section>
       <BookingForm
         types={types}
         commercialMultiplier={terms.commercialMultiplier}

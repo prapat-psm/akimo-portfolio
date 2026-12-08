@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { Kanit, Noto_Sans_Thai } from 'next/font/google';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { WelcomeToast } from '@/components/account/welcome-toast';
 import { getVisibleLinks } from '@/server/content';
 import { getDb } from '@/server/db';
 import './globals.css';
@@ -37,6 +39,9 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
           <main className="flex-1 px-5 py-10 sm:px-10">{children}</main>
           <SiteFooter links={links} />
         </div>
+        <Suspense>
+          <WelcomeToast />
+        </Suspense>
       </body>
     </html>
   );
