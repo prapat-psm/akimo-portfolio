@@ -95,6 +95,21 @@ jobs:
           echo "$out" | grep 'Total Upload'
           kib=$(echo "$out" | sed -nE 's/.*gzip: ([0-9.]+) KiB.*/\1/p' | cut -d. -f1)
           [ -n "$kib" ] && [ "$kib" -lt 3000 ] || { echo "::error::Worker is ${kib} KiB gzip; the free plan limit is 3 MB"; exit 1; }
+      - name: Worker starts in workerd and loads every module
+        # `next build` passing is not enough: a module missing from the Worker bundle only
+        # fails at request time (PR #10 shipped "No such module @prisma/client-..." this way).
+        # Runs the real Worker locally with a dummy database URL: pages may 500 on the
+        # connection, but the log must not show a missing module.
+        run: |
+          printf 'DATABASE_URL=postgresql://u:p@localhost:5432/db\nNEON_AUTH_BASE_URL=https://example.com/auth\nNEON_AUTH_COOKIE_SECRET=ci-dummy-secret-at-least-32-characters\n' > .dev.vars
+          pnpm exec wrangler dev --port 8787 > /tmp/wrangler-dev.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:8787/favicon.ico && break; sleep 1; done
+          for path in / /links /login; do curl -s -o /dev/null -w "$path %{http_code}\n" "http://localhost:8787$path"; done
+          sleep 2
+          kill %1 || true
+          if grep -E 'No such module|Failed to load external module' /tmp/wrangler-dev.log; then
+            echo "::error::The Worker bundle is missing a module (see above)"; exit 1
+          fi
 
   deploy:
     # CD: runs only after a merge into main (a push to main), and only when every check above passed.

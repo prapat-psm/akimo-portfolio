@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   // Turbopack loads Prisma's query compiler WASM through a dynamic path, so file tracing
   // conservatively pulls in the whole project (CLI engines for every database, PGlite, ...).
   // None of it runs in the Worker; without this the upload is ~19 MB gzip (free plan max: 3 MB).
+  // Next matches these globs ANYWHERE in a path: a bare 'prisma/**' also dropped
+  // node_modules/@prisma/client and the live site crashed. Keep every entry specific.
   outputFileTracingExcludes: {
     '*': [
       '**/node_modules/prisma/**',
@@ -32,8 +34,6 @@ const nextConfig: NextConfig = {
       '**/next/dist/compiled/@vercel/og/**', // OG image rendering: not used
       '**/next/dist/compiled/@mswjs/**',
       'src/generated/prisma-node/**',
-      'prisma/**',
-      'scripts/**',
       '.git/**',
     ],
   },
