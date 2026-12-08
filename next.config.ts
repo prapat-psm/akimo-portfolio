@@ -37,6 +37,24 @@ const nextConfig: NextConfig = {
       '.git/**',
     ],
   },
+  // Security headers for every response. The CSP only sets rules that cannot break
+  // Next's inline scripts or Turnstile: no framing (clickjacking), no plugins, forms
+  // and <base> stay on our origin. A full script CSP needs per-request nonces (proxy.ts).
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+        ],
+      },
+    ];
+  },
   // Admin gallery uploads go through a server action (3 MB image + form fields).
   experimental: { serverActions: { bodySizeLimit: '4mb' } },
   turbopack: {

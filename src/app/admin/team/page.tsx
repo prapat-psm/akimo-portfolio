@@ -1,3 +1,4 @@
+import { SubmitButton } from '@/components/submit-button';
 import { ui } from '@/components/ui';
 import { getDb } from '@/server/db';
 import { requireAdmin } from '@/server/session';
@@ -29,7 +30,7 @@ export default async function AdminTeam() {
             </span>
             {a.id !== me.id && !owners.has(a.email) && (
               <form action={removeAdmin.bind(null, a.id)}>
-                <button className="text-sm text-red-800 underline">เอาออก</button>
+                <SubmitButton pendingLabel="กำลังเอาออก…" className="text-sm text-red-800 underline">เอาออก</SubmitButton>
               </form>
             )}
           </li>

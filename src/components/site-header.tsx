@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { NavLink } from './nav-link';
 import { AccountLink } from './account/account-link';
 
 const nav = [
@@ -16,9 +17,14 @@ export function SiteHeader() {
       </Link>
       <nav aria-label="เมนูหลัก" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
         {nav.map((item) => (
-          <Link key={item.href} href={item.href} className="hover:text-peach-ink">
+          <NavLink
+            key={item.href}
+            href={item.href}
+            className="border-b-2 border-transparent pb-0.5 hover:text-peach-ink"
+            activeClassName="border-peach-ink! font-medium text-peach-ink"
+          >
             {item.label}
-          </Link>
+          </NavLink>
         ))}
         <AccountLink />
         <Link

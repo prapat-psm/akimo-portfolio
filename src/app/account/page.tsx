@@ -6,20 +6,10 @@ import { formatMoney } from '@/lib/money';
 import { getDb } from '@/server/db';
 import { requireUser } from '@/server/session';
 import { needsProfile } from '@/server/users';
-import { signOut } from './actions';
+import { BookingStepper } from '@/components/account/booking-stepper';
+import { LogoutButton } from '@/components/account/logout-button';
 
 export const metadata: Metadata = { title: 'บัญชีของฉัน' };
-
-const STATUS: Record<string, string> = {
-  PENDING: 'รอ Akimo ตอบรับ',
-  ACCEPTED: 'รับงานแล้ว กำลังร่าง',
-  DEPOSIT_DUE: 'รอโอนมัดจำ',
-  IN_PROGRESS: 'กำลังวาด',
-  FINAL_DUE: 'รอชำระส่วนที่เหลือ',
-  COMPLETED: 'เสร็จแล้ว',
-  REJECTED: 'ไม่รับงาน',
-  CANCELLED: 'ยกเลิก',
-};
 
 export default async function AccountPage({ searchParams }: PageProps<'/account'>) {
   const user = await requireUser('/account');
@@ -48,9 +38,7 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
           <Link href="/account/profile" className={ui.buttonGhost}>
             แก้ไขชื่อ
           </Link>
-          <form action={signOut}>
-            <button className={ui.buttonGhost}>ออกจากระบบ</button>
-          </form>
+          <LogoutButton />
         </div>
       </section>
 
@@ -72,13 +60,17 @@ export default async function AccountPage({ searchParams }: PageProps<'/account'
         ) : (
           <ul className="flex flex-col divide-y divide-dotted divide-peach-soft">
             {bookings.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <span>
-                  <span className="font-display">#{b.queueNo}</span> {b.commissionName}
-                </span>
-                <span className="text-sm text-ink-muted">
-                  {formatMoney({ amountMinor: b.totalThbMinor, currency: 'THB' })} · {STATUS[b.status]}
-                </span>
+              <li key={b.id} className="flex flex-col gap-3 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    <span className="font-display">#{b.queueNo}</span> {b.commissionName}
+                  </span>
+                  <span className="text-sm text-ink-muted">
+                    {formatMoney({ amountMinor: b.totalThbMinor, currency: 'THB' })} ·{' '}
+                    {b.createdAt.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' })}
+                  </span>
+                </div>
+                <BookingStepper status={b.status} />
               </li>
             ))}
           </ul>
