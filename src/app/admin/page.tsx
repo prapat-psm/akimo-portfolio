@@ -1,4 +1,6 @@
+import { SubmitButton } from '@/components/submit-button';
 import { ui } from '@/components/ui';
+import { STATUS_LABEL } from '@/lib/booking-status';
 import { formatMoney } from '@/lib/money';
 import { isCommissionOpen } from '@/server/commissions';
 import { getDb } from '@/server/db';
@@ -22,11 +24,18 @@ export default async function AdminHome() {
     <div className="flex flex-col gap-8">
       <section className={`${ui.card} flex flex-wrap items-center justify-between gap-4`}>
         <div>
-          <h1 className="text-2xl font-medium">รับงาน: {open ? 'เปิดอยู่' : 'ปิดอยู่'}</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-medium">
+            รับงาน:
+            <span className={`rounded-full px-3 py-0.5 text-base ${open ? 'bg-green-100 text-green-800' : 'bg-red-50 text-red-800'}`}>
+              {open ? 'เปิดอยู่' : 'ปิดอยู่'}
+            </span>
+          </h1>
           <p className="text-sm text-ink-muted">รองานตอบรับ {pending} งาน</p>
         </div>
         <form action={setCommissionsOpen.bind(null, !open)}>
-          <button className={ui.button}>{open ? 'ปิดรับงาน' : 'เปิดรับงาน'}</button>
+          <SubmitButton pendingLabel={open ? 'กำลังปิดรับงาน…' : 'กำลังเปิดรับงาน…'}>
+            {open ? 'ปิดรับงาน' : 'เปิดรับงาน'}
+          </SubmitButton>
         </form>
       </section>
 
@@ -43,7 +52,7 @@ export default async function AdminHome() {
                     {b.commercial && ' (commercial)'} · {b.clientName}
                   </span>
                   <span className="text-sm text-ink-muted">
-                    {formatMoney({ amountMinor: b.totalThbMinor, currency: 'THB' })} · {b.status} ·{' '}
+                    {formatMoney({ amountMinor: b.totalThbMinor, currency: 'THB' })} · {STATUS_LABEL[b.status]} ·{' '}
                     {b.createdAt.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' })}
                   </span>
                 </summary>

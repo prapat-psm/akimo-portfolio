@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, type ReactNode } from 'react';
+import { Spinner } from '@/components/submit-button';
 import { ui } from '@/components/ui';
 import type { AdminState } from './actions';
 
@@ -22,7 +23,8 @@ export function AdminForm({
       {children}
       {state.error && <p role="alert" className={`${ui.error} whitespace-pre-line`}>{state.error}</p>}
       {state.ok && <p role="status" className={ui.success}>{state.ok}</p>}
-      <button disabled={pending} className={ui.button}>
+      <button disabled={pending} aria-busy={pending} className={ui.button}>
+        {pending && <Spinner />}
         {pending ? 'กำลังบันทึก…' : submit}
       </button>
     </form>

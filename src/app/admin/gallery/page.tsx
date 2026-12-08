@@ -1,3 +1,4 @@
+import { SubmitButton } from '@/components/submit-button';
 import Image from 'next/image';
 import { ui } from '@/components/ui';
 import { galleryUrl } from '@/server/artworks';
@@ -45,10 +46,10 @@ export default async function AdminGallery() {
                       <input type="checkbox" name="published" defaultChecked={a.published} /> แสดง
                     </label>
                   </div>
-                  <button className={ui.buttonGhost}>บันทึก</button>
+                  <SubmitButton className={ui.buttonGhost}>บันทึก</SubmitButton>
                 </form>
                 <form action={deleteArtwork.bind(null, a.id)}>
-                  <button className="text-sm text-red-800 underline">ลบรูปนี้</button>
+                  <SubmitButton pendingLabel="กำลังลบ…" className="text-sm text-red-800 underline">ลบรูปนี้</SubmitButton>
                 </form>
               </div>
             </li>

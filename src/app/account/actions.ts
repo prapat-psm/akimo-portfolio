@@ -3,14 +3,8 @@
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { safeNext } from '@/lib/safe-next';
-import { getAuth } from '@/server/auth';
 import { getDb } from '@/server/db';
 import { requireUser } from '@/server/session';
-
-export async function signOut() {
-  await getAuth().signOut();
-  redirect('/');
-}
 
 const profileSchema = z.object({
   firstName: z.string().trim().min(1, 'กรอกชื่อ').max(60),

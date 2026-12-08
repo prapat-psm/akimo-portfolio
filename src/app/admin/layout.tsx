@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { LogoutButton } from '@/components/account/logout-button';
+import { NavLink } from '@/components/nav-link';
 import { requireAdmin } from '@/server/session';
 
 export const metadata: Metadata = { title: 'หลังบ้าน', robots: { index: false, follow: false } };
@@ -25,13 +26,22 @@ export default async function AdminLayout({ children }: LayoutProps<'/admin'>) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-display text-sm uppercase tracking-[0.12em] text-peach-ink">หลังบ้าน</p>
-        <p className="text-sm text-ink-muted">{admin.email}</p>
+        <div className="flex items-center gap-3 text-sm text-ink-muted">
+          {admin.email}
+          <LogoutButton className="underline underline-offset-4 hover:text-ink disabled:opacity-60" />
+        </div>
       </div>
       <nav aria-label="เมนูหลังบ้าน" className="flex flex-wrap gap-2 text-sm">
         {nav.map((n) => (
-          <Link key={n.href} href={n.href} className="rounded-full border border-peach-soft px-3 py-1 hover:bg-page/60">
+          <NavLink
+            key={n.href}
+            href={n.href}
+            exact={n.href === '/admin'}
+            className="rounded-full border border-peach-soft px-3 py-1 hover:bg-page/60"
+            activeClassName="border-peach-ink! bg-peach font-medium"
+          >
             {n.label}
-          </Link>
+          </NavLink>
         ))}
       </nav>
       {children}
