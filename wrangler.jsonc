@@ -4,6 +4,15 @@
   "name": "akimo-portfolio",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Run the Worker next to the database. Neon (Postgres + Auth) lives in AWS us-east-2,
+  // while visitors are mostly in Thailand: by default every page made several
+  // Thailand <-> US round trips (TTFB 1.2-2.5 s). With this hint a page makes one long
+  // trip (visitor -> Worker) and its queries stay short. Static files (.open-next/assets)
+  // are still served from the edge nearest the visitor.
+  // Smart Placement ("mode": "smart") would not help: it only picks locations where the
+  // Worker already runs, and nearly all traffic comes from Thailand.
+  // If Neon moves to Singapore, change this to "aws:ap-southeast-1" (or remove it).
+  "placement": { "region": "aws:us-east-2" },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
