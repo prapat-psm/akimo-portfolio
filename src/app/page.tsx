@@ -2,20 +2,16 @@ import Link from 'next/link';
 import { ExternalButton } from '@/components/external-button';
 import { GalleryGrid } from '@/components/gallery-grid';
 import { formatMoney } from '@/lib/money';
-import { getPublishedArtworks } from '@/server/artworks';
-import { getCommissionTypes, isCommissionOpen } from '@/server/commissions';
-import { getContent, getVisibleLinks } from '@/server/content';
-import { getDb } from '@/server/db';
+import { publicData } from '@/server/public-data';
 
 export default async function HomePage() {
-  const db = getDb();
   const [home, terms, types, open, artworks, links] = await Promise.all([
-    getContent(db, 'home'),
-    getContent(db, 'commission'),
-    getCommissionTypes(db),
-    isCommissionOpen(db),
-    getPublishedArtworks(db, 6),
-    getVisibleLinks(db),
+    publicData.content('home'),
+    publicData.content('commission'),
+    publicData.commissionTypes(),
+    publicData.commissionOpen(),
+    publicData.artworks(6),
+    publicData.links(),
   ]);
   const from = types.reduce<(typeof types)[number] | null>(
     (min, c) => (!min || c.thb.amountMinor < min.thb.amountMinor ? c : min),

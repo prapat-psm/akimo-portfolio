@@ -4,9 +4,8 @@ import { Kanit, Noto_Sans_Thai } from 'next/font/google';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { WelcomeToast } from '@/components/account/welcome-toast';
-import { getVisibleLinks } from '@/server/content';
-import { getDb } from '@/server/db';
 import './globals.css';
+import { publicData } from '@/server/public-data';
 
 // Page text, prices and the gallery come from the database (editable in /admin),
 // so every page renders per request. `next build` never touches the database.
@@ -30,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
-  const links = await getVisibleLinks(getDb());
+  const links = await publicData.links();
   return (
     <html lang="th" className={`${kanit.variable} ${notoThai.variable} antialiased`}>
       <body className="min-h-dvh px-4 py-6 sm:py-10">
