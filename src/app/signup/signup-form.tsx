@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { authErrorMessage } from '@/components/auth/auth-error';
 import { ui } from '@/components/ui';
 import { authClient } from '@/lib/auth-client';
+import { withWelcome } from '@/lib/welcome';
 
 /** Email sign-up with first and last name (stored as "First Last", split again in syncUser). */
 export function SignupForm({ next }: { next: string }) {
@@ -31,7 +32,7 @@ export function SignupForm({ next }: { next: string }) {
       // With "Verify email at signup" on there is no session yet: ask them to check their inbox.
       const { data } = await authClient.getSession();
       if (!data) return setSent(true);
-      router.replace(next);
+      router.replace(withWelcome(next));
       router.refresh();
     } catch (err) {
       setError(authErrorMessage(err, 'สมัครไม่สำเร็จ'));

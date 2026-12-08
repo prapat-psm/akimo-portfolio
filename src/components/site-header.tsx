@@ -1,11 +1,11 @@
 import Link from 'next/link';
+import { AccountLink } from './account/account-link';
 
 const nav = [
   { href: '/gallery', label: 'ผลงาน' },
   { href: '/commission', label: 'ราคา' },
   { href: '/tos', label: 'เงื่อนไข' },
   { href: '/links', label: 'ลิงก์' },
-  { href: '/account', label: 'บัญชี' },
 ] as const;
 
 export function SiteHeader() {
@@ -20,6 +20,7 @@ export function SiteHeader() {
             {item.label}
           </Link>
         ))}
+        <AccountLink />
         <Link
           href="/commission/book"
           className="inline-flex items-center rounded-full bg-peach px-4 py-1.5 font-display font-medium text-ink transition-colors hover:bg-peach-soft"
